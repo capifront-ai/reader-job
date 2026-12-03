@@ -44,3 +44,13 @@ jobs:
           FEED_ANON: ${{ secrets.FEED_ANON }}
           FEED_RUN_SECONDS: ${{ inputs.seconds || '19800' }}
         run: python work/feed.py --watch
+      # the schedule above did not fire on this repository (3 Dec 2026), so each run starts the next one itself;
+      # after a failed run it waits 10 minutes first, and a run cancelled by hand ends the chain
+      - name: start the next run
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "${{ job.status }}" = success ] || sleep 600
+          gh workflow run reader.yml -R "$GITHUB_REPOSITORY"
